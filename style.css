@@ -1,0 +1,15 @@
+.numpad-btn {
+  padding: 13px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.numpad-btn:hover { background: var(--accent-lt); border-color: var(--accent); color: var(--accent); }
+.numpad-btn:active { transform: scale(0.93); }
+.numpad-bs { color: var(--red); }
+.numpad-bs:hover { background: var(--red-lt); border-color: var(--red); }

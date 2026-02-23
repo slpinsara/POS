@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STOCKROOM — Inventory Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #00e5a0;
+    --accent2: #ff4d6d;
+    --accent3: #ffd166;
+    --text: #e8e8f0;
+    --muted: #555570;
+    --card: #13131d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 1300px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px 0 48px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(0,229,160,0.4);
+  }
+
+  .logo span { color: var(--muted); }
+
+  /* Stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-card:nth-child(2)::before { background: var(--accent3); }
+  .stat-card:nth-child(3)::before { background: var(--accent2); }
+  .stat-card:nth-child(4)::before { background: #7c6bff; }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .stat-value {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px 12px 40px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--muted); }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+  }
+
+  .btn-danger:hover { background: rgba(255,77,109,0.1); opacity: 1; }
+
+  /* Table */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  th {
+    padding: 14px 20px;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  th:hover { color: var(--accent); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    animation: rowIn 0.3s ease both;
+  }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,229,160,0.03); }
+
+  td {
+    padding: 16px 20px;
+    font-size: 14px;
+  }
+
+  .sku {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-in { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .badge-low { background: rgba(255,209,102,0.12); color: var(--accent3); }
+  .badge-out { background: rgba(255,77,109,0.12); color: var(--accent2); }
+
+  .qty-cell { font-weight: 700; font-size: 16px; }
+
+  .action-btns { display: flex; gap: 8px; }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.del:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Modal */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 520px;
+    transform: scale(0.95) translateY(20px);
+    transition: transform 0.25s;
+  }
+
+  .overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .modal-title span { color: var(--accent); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-full { grid-column: 1/-1; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+  label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  input[type=text], input[type=number], select.form-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+
+  input[type=text]:focus, input[type=number]:focus, select.form-select:focus {
+    border-color: var(--accent);
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state div { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 2px; }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-full { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">STOCK<span>ROOM</span></div>
+    <div style="font-size:12px; color:var(--muted); font-family:'Space Mono',monospace; letter-spacing:1px;">Inventory Management System</div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Total Items</div>
+      <div class="stat-value" id="stat-total">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Value</div>
+      <div class="stat-value" id="stat-value">$0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Low Stock</div>
+      <div class="stat-value" id="stat-low" style="color:var(--accent3)">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Out of Stock</div>
+      <div class="stat-value" id="stat-out" style="color:var(--accent2)">0</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="search" placeholder="Search by name, SKU, or category...">
+    </div>
+    <select id="cat-filter">
+      <option value="">All Categories</option>
+    </select>
+    <select id="status-filter">
+      <option value="">All Status</option>
+      <option value="in">In Stock</option>
+      <option value="low">Low Stock</option>
+      <option value="out">Out of Stock</option>
+    </select>
+    <button class="btn" onclick="openModal()">+ ADD ITEM</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('name')">Product ▾</th>
+          <th onclick="sortBy('sku')">SKU</th>
+          <th onclick="sortBy('category')">Category</th>
+          <th onclick="sortBy('qty')">Qty</th>
+          <th onclick="sortBy('price')">Unit Price</th>
+          <th>Total Value</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <div>📦</div>
+      <p>NO ITEMS FOUND</p>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="overlay" id="overlay" onclick="closeOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-mode">➕</span>
+      <span id="modal-title-text">Add New Item</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group form-full">
+        <label>Product Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Wireless Headphones">
+      </div>
+      <div class="form-group">
+        <label>SKU *</label>
+        <input type="text" id="f-sku" placeholder="e.g. SKU-001">
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <input type="text" id="f-cat" placeholder="e.g. Electronics">
+      </div>
+      <div class="form-group">
+        <label>Quantity *</label>
+        <input type="number" id="f-qty" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Unit Price ($) *</label>
+        <input type="number" id="f-price" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label>Low Stock Threshold</label>
+        <input type="number" id="f-threshold" min="0" placeholder="10">
+      </div>
+      <div class="form-group form-full">
+        <label>Description</label>
+        <input type="text" id="f-desc" placeholder="Optional notes...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="closeModal()">CANCEL</button>
+      <button class="btn" onclick="saveItem()">SAVE ITEM</button>
+    </div>
+  </div>
+</div>
+<div style="display:flex;flex-direction:column;height:100%;overflow:hidden;">
+
+  <!-- Summary -->
+  <div style="padding:16px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <div style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--ink3);margin-bottom:12px;text-transform:uppercase;">Summary</div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span style="color:var(--ink2);">Subtotal</span>
+        <span id="summary-subtotal" style="font-family:'DM Mono',monospace;">$0.00</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+        <span style="color:var(--ink2);">Discount</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="discount-val" value="0" min="0" max="100" step="0.5"
+            style="width:54px;background:var(--bg);border:1px solid var(--border2);border-radius:6px;color:var(--ink);font-family:'DM Mono',monospace;text-align:right;padding:3px 7px;font-size:12px;outline:none;"
+            oninput="recalcCheckout()" onfocus="this.select()" />
+          <select id="discount-type" onchange="recalcCheckout()"
+            style="background:var(--bg);border:1px solid var(--border2);border-radius:6px;color:var(--ink2);font-size:12px;padding:3px 6px;outline:none;">
+            <option value="pct">%</option>
+            <option value="flat">$</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span style="color:var(--ink2);">Discount Amt</span>
+        <span id="summary-discount" style="font-family:'DM Mono',monospace;color:var(--red);">-$0.00</span>
+      </div>
+      <div style="height:1px;background:var(--border);margin:4px 0;"></div>
+      <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700;">
+        <span>Total</span>
+        <span id="summary-total" style="font-family:'DM Mono',monospace;color:var(--green);">$0.00</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:4px;">
+        <span style="color:var(--ink2);">Cash</span>
+        <input type="number" id="cash-input" value="0" min="0" step="0.01"
+          style="width:90px;background:var(--bg);border:1.5px solid var(--accent);border-radius:6px;color:var(--ink);font-family:'DM Mono',monospace;text-align:right;padding:4px 8px;font-size:14px;outline:none;font-weight:600;"
+          oninput="recalcCheckout()" onfocus="this.select()" />
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700;">
+        <span style="color:var(--ink2);">Balance</span>
+        <span id="summary-balance" style="font-family:'DM Mono',monospace;color:var(--amber);">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Number Pad -->
+  <div style="padding:12px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+      <button class="numpad-btn" onclick="numpad('7')">7</button>
+      <button class="numpad-btn" onclick="numpad('8')">8</button>
+      <button class="numpad-btn" onclick="numpad('9')">9</button>
+      <button class="numpad-btn" onclick="numpad('4')">4</button>
+      <button class="numpad-btn" onclick="numpad('5')">5</button>
+      <button class="numpad-btn" onclick="numpad('6')">6</button>
+      <button class="numpad-btn" onclick="numpad('1')">1</button>
+      <button class="numpad-btn" onclick="numpad('2')">2</button>
+      <button class="numpad-btn" onclick="numpad('3')">3</button>
+      <button class="numpad-btn" onclick="numpad('.')">.</button>
+      <button class="numpad-btn" onclick="numpad('0')">0</button>
+      <button class="numpad-btn numpad-bs" onclick="numpadBS()">⌫</button>
+    </div>
+  </div>
+
+  <!-- Checkout Button -->
+  <div style="padding:14px;margin-top:auto;flex-shrink:0;">
+    <button onclick="checkout()"
+      style="width:100%;padding:15px;background:var(--green);color:#fff;border:none;border-radius:var(--radius);font-family:'Playfair Display',serif;font-size:18px;font-weight:700;cursor:pointer;letter-spacing:0.5px;transition:all 0.18s;"
+      onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">
+      ✓ Checkout
+    </button>
+    <button onclick="clearBill()"
+      style="width:100%;padding:9px;background:transparent;color:var(--ink3);border:1px solid var(--border2);border-radius:var(--radius);font-size:13px;cursor:pointer;margin-top:8px;transition:all 0.15s;"
+      onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'"
+      onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--ink3)'">
+      Clear Bill
+    </button>
+  </div>
+</div>
+<script>
+let items = JSON.parse(localStorage.getItem('stockroom') || '[]');
+let editId = null;
+let sortKey = 'name';
+let sortDir = 1;
+
+const DEMO = [
+  { id: uid(), name: 'Wireless Headphones', sku: 'SKU-001', category: 'Electronics', qty: 45, price: 89.99, threshold: 10, desc: 'Bluetooth 5.0' },
+  { id: uid(), name: 'USB-C Hub', sku: 'SKU-002', category: 'Electronics', qty: 8, price: 34.99, threshold: 10, desc: '7-in-1 hub' },
+  { id: uid(), name: 'Office Chair', sku: 'FRN-001', category: 'Furniture', qty: 0, price: 249.00, threshold: 5, desc: 'Ergonomic mesh' },
+  { id: uid(), name: 'Notebook (A5)', sku: 'STN-001', category: 'Stationery', qty: 120, price: 4.99, threshold: 20, desc: 'Hardcover ruled' },
+  { id: uid(), name: 'HDMI Cable 2m', sku: 'SKU-003', category: 'Electronics', qty: 3, price: 12.50, threshold: 15, desc: 'HDMI 2.1 certified' },
+  { id: uid(), name: 'Standing Desk', sku: 'FRN-002', category: 'Furniture', qty: 12, price: 499.00, threshold: 3, desc: 'Electric height adjustable' },
+];
+
+if (!items.length) { items = DEMO; save(); }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function save() { localStorage.setItem('stockroom', JSON.stringify(items)); }
+
+function getStatus(item) {
+  if (item.qty === 0) return 'out';
+  if (item.qty <= item.threshold) return 'low';
+  return 'in';
+}
+
+function formatPrice(n) { return '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function updateStats() {
+  const total = items.length;
+  const value = items.reduce((s, i) => s + i.qty * i.price, 0);
+  const low = items.filter(i => getStatus(i) === 'low').length;
+  const out = items.filter(i => getStatus(i) === 'out').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-value').textContent = '$' + Math.round(value).toLocaleString();
+  document.getElementById('stat-low').textContent = low;
+  document.getElementById('stat-out').textContent = out;
+}
+
+function getCategories() {
+  return [...new Set(items.map(i => i.category))].sort();
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const cat = document.getElementById('cat-filter').value;
+  const status = document.getElementById('status-filter').value;
+
+  let filtered = items.filter(item => {
+    const matchQ = !q || item.name.toLowerCase().includes(q) || item.sku.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+    const matchCat = !cat || item.category === cat;
+    const matchStatus = !status || getStatus(item) === status;
+    return matchQ && matchCat && matchStatus;
+  });
+
+  filtered.sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    return av < bv ? -sortDir : av > bv ? sortDir : 0;
+  });
+
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+
+  if (!filtered.length) {
+    document.getElementById('empty-state').style.display = '';
+  } else {
+    document.getElementById('empty-state').style.display = 'none';
+    filtered.forEach((item, i) => {
+      const s = getStatus(item);
+      const badgeClass = s === 'in' ? 'badge-in' : s === 'low' ? 'badge-low' : 'badge-out';
+      const badgeText = s === 'in' ? 'In Stock' : s === 'low' ? 'Low Stock' : 'Out of Stock';
+      const tr = document.createElement('tr');
+      tr.style.animationDelay = (i * 30) + 'ms';
+      tr.innerHTML = `
+        <td>
+          <div style="font-weight:600">${item.name}</div>
+          ${item.desc ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${item.desc}</div>` : ''}
+        </td>
+        <td class="sku">${item.sku}</td>
+        <td>${item.category}</td>
+        <td class="qty-cell" style="color:${s === 'out' ? 'var(--accent2)' : s === 'low' ? 'var(--accent3)' : 'var(--text)'}">${item.qty}</td>
+        <td>${formatPrice(item.price)}</td>
+        <td style="font-weight:600">${formatPrice(item.qty * item.price)}</td>
+        <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+        <td>
+          <div class="action-btns">
+            <button class="icon-btn" title="Adjust Qty" onclick="adjustQty('${item.id}')">±</button>
+            <button class="icon-btn" title="Edit" onclick="editItem('${item.id}')">✎</button>
+            <button class="icon-btn del" title="Delete" onclick="deleteItem('${item.id}')">✕</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Update category filter
+  const catSel = document.getElementById('cat-filter');
+  const curCat = catSel.value;
+  catSel.innerHTML = '<option value="">All Categories</option>';
+  getCategories().forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    if (c === curCat) opt.selected = true;
+    catSel.appendChild(opt);
+  });
+
+  updateStats();
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = 1; }
+  render();
+}
+
+// Modal
+function openModal(id) {
+  editId = id || null;
+  const overlay = document.getElementById('overlay');
+  overlay.classList.add('open');
+  if (id) {
+    const item = items.find(i => i.id === id);
+    document.getElementById('modal-mode').textContent = '✎';
+    document.getElementById('modal-title-text').textContent = 'Edit Item';
+    document.getElementById('f-name').value = item.name;
+    document.getElementById('f-sku').value = item.sku;
+    document.getElementById('f-cat').value = item.category;
+    document.getElementById('f-qty').value = item.qty;
+    document.getElementById('f-price').value = item.price;
+    document.getElementById('f-threshold').value = item.threshold;
+    document.getElementById('f-desc').value = item.desc || '';
+  } else {
+    document.getElementById('modal-mode').textContent = '➕';
+    document.getElementById('modal-title-text').textContent = 'Add New Item';
+    ['f-name','f-sku','f-cat','f-qty','f-price','f-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-threshold').value = '10';
+  }
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function closeOnOverlay(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+function saveItem() {
+  const name = document.getElementById('f-name').value.trim();
+  const sku = document.getElementById('f-sku').value.trim();
+  const category = document.getElementById('f-cat').value.trim();
+  const qty = parseInt(document.getElementById('f-qty').value) || 0;
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  const threshold = parseInt(document.getElementById('f-threshold').value) || 10;
+  const desc = document.getElementById('f-desc').value.trim();
+
+  if (!name || !sku || !category) { alert('Please fill in Name, SKU, and Category.'); return; }
+
+  if (editId) {
+    const item = items.find(i => i.id === editId);
+    Object.assign(item, { name, sku, category, qty, price, threshold, desc });
+  } else {
+    items.push({ id: uid(), name, sku, category, qty, price, threshold, desc });
+  }
+
+  save(); closeModal(); render();
+}
+
+function editItem(id) { openModal(id); }
+
+function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  items = items.filter(i => i.id !== id);
+  save(); render();
+}
+
+function adjustQty(id) {
+  const item = items.find(i => i.id === id);
+  const delta = prompt(`Adjust quantity for "${item.name}" (current: ${item.qty}).\nEnter amount to add or subtract (e.g. +10 or -5):`);
+  if (delta === null) return;
+  const n = parseInt(delta);
+  if (isNaN(n)) { alert('Invalid number'); return; }
+  item.qty = Math.max(0, item.qty + n);
+  save(); render();
+}
+
+// Event listeners
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('cat-filter').addEventListener('change', render);
+document.getElementById('status-filter').addEventListener('change', render);
+
+render();
+</script>
+</body>
+</html>
